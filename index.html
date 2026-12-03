@@ -699,6 +699,19 @@
                     </div>
                 </div>
             </div>
+            <div class="flex flex-wrap items-center gap-3">
+                <button
+                    type="button"
+                    onclick="startFlightVisualization()"
+                    class="inline-flex items-center gap-2 rounded-lg bg-blue-600 px-4 py-2.5 text-sm font-semibold text-white shadow-sm hover:bg-blue-700 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-600"
+                >
+                    <i class="fa-solid fa-route" aria-hidden="true"></i>
+                    시각화
+                </button>
+                <p id="flight-visualization-status" class="text-xs text-slate-500" aria-live="polite">
+                    조건을 선택하고 [시각화]를 누르면 항공기 이동 경로가 표시됩니다.
+                </p>
+            </div>
             <!-- 비행기 위치 지도시각화 영역 -->
             <div class="bg-white rounded-2xl border border-slate-200 p-4 shadow-sm space-y-3">
                 <div class="flex flex-wrap items-center justify-between gap-2 px-2">
@@ -1299,7 +1312,7 @@
         }
 
         function updateLegend() {
-            if (!leafletMap) return;
+            if (!leafletMap || !hasStartedFlightVisualization) return;
             if (legendControl) {
                 leafletMap.removeControl(legendControl);
                 legendControl = null;
@@ -1346,7 +1359,17 @@
             renderVisualizations();
         }
 
+        let hasStartedFlightVisualization = false;
+        function startFlightVisualization() {
+            initMapIfNeeded();
+            hasStartedFlightVisualization = true;
+            document.getElementById('flight-visualization-status').textContent =
+                '시각화가 시작되었습니다. 조건을 변경하면 지도에 바로 반영됩니다.';
+            updateLegend();
+            renderVisualizations();
+        }
         function renderVisualizations() {
+            renderStatsTable();
             if (!leafletMap || !mapLayerGroup) return;
             mapLayerGroup.clearLayers();
             const allLatLngs = [];
@@ -1382,6 +1405,11 @@
                 });
             }
 
+            // 첫 시각화 클릭 전에는 랜드마크만 표시하고 항적은 그리지 않습니다.
+            if (!hasStartedFlightVisualization) {
+                document.getElementById('map-active-count').textContent = '0';
+                return;
+            }
             const selectedDate = document.getElementById('filter-date-select').value;
             const selectedIcao = document.getElementById('filter-icao-select').value;
             const searchInput = document.getElementById('filter-icao-search');
@@ -1558,7 +1586,6 @@
                 const bounds = L.latLngBounds(allLatLngs);
                 leafletMap.fitBounds(bounds, { padding: [40, 40], maxZoom: 14 });
             }
-            renderStatsTable();
         }
 
         // ------------------------------------
